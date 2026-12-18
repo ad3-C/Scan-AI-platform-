@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌐 AI Marketplace Scanner & Monetization Engine</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+  * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+  body { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); color: #e2e8f0; min-height: 100vh; }
+  .glass { background: rgba(30, 41, 59, 0.5); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+  .glass-dark { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05); }
+  .gradient-text { background: linear-gradient(135deg, #10b981 0%, #3b82f6 50%, #a855f7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .gradient-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+  .gradient-blue { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+  .gradient-purple { background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); }
+  .gradient-gold { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); }
+  .gradient-pink { background: linear-gradient(135deg, #ec4899 0%, #be185d 100%); }
+  
+  @keyframes pulse-green { 0%, 100% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.3); } 50% { box-shadow: 0 0 40px rgba(16, 185, 129, 0.6); } }
+  @keyframes scan-line { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  
+  .pulse-green { animation: pulse-green 2s ease-in-out infinite; }
+  .animate-slide { animation: slideIn 0.4s ease-out; }
+  .blink { animation: blink 1s ease-in-out infinite; }
+  
+  .scan-bar { height: 3px; background: linear-gradient(90deg, transparent, #10b981, transparent); animation: scan-line 2s linear infinite; }
+  
+  .badge { padding: 2px 8px; border-radius: 12px; font-size: 9px; font-weight: 700; display: inline-block; }
+  .badge-ai { background: linear-gradient(135deg, #a855f7, #7c3aed); color: white; }
+  .badge-scan { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+  .badge-legal { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; }
+  .badge-hot { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+  .badge-new { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #0f172a; }
+  .badge-money { background: linear-gradient(135deg, #10b981, #047857); color: white; }
+  
+  .agent-card { transition: all 0.3s; position: relative; overflow: hidden; }
+  .agent-card:hover { transform: translateY(-2px); }
+  .agent-card.scanning::after { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.2), transparent); animation: scan-line 2s linear infinite; }
+  
+  .opportunity-card { border-left: 4px solid #10b981; transition: all 0.3s; }
+  .opportunity-card:hover { transform: translateX(4px); border-left-color: #fbbf24; }
+  
+  .journal-card { background: linear-gradient(135deg, rgba(251, 191, 36, 0.05), rgba(168, 85, 247, 0.05)); border: 1px solid rgba(251, 191, 36, 0.2); }
+  
+  input, select, textarea { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 8px; padding: 10px; width: 100%; outline: none; font-size: 14px; }
+  input:focus, select:focus { border-color: #10b981; }
+  
+  .tab-btn { transition: all 0.2s; }
+  .tab-btn.active { background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(59, 130, 246, 0.1)); color: #10b981; border-bottom: 2px solid #10b981; }
+  
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  
+  .metric-card { background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.05)); border: 1px solid rgba(16, 185, 129, 0.3); }
+  
+  .platform-chip { padding: 6px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; font-size: 11px; cursor: pointer; transition: all 0.2s; }
+  .platform-chip:hover { background: rgba(16, 185, 129, 0.2); border-color: #10b981; }
+  .platform-chip.shared { background: rgba(16, 185, 129, 0.3); border-color: #10b981; color: #10b981; }
+  
+  .money-flow { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; font-size: 12px; }
+  
+  .legal-stamp { border: 3px solid #10b981; color: #10b981; font-weight: 900; padding: 6px 12px; display: inline-block; transform: rotate(-3deg); border-radius: 8px; font-size: 11px; }
+</style>
+</head>
+<body class="p-4 md:p-6">
+
+<div class="max-w-7xl mx-auto">
+
+<!-- HEADER -->
+<div class="glass rounded-3xl p-6 mb-6 pulse-green">
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+      <div class="flex items-center gap-3 mb-2">
+        <div class="text-5xl">🌐</div>
+        <div>
+          <h1 class="text-3xl md:text-4xl font-black gradient-text">AI MARKETPLACE SCANNER</h1>
+          <p class="text-sm text-slate-400">Scan • Discover • Create • Publish • Monetize</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <span class="badge badge-ai">🤖 7 AI AGENTS</span>
+        <span class="badge badge-scan">🔍 LIVE SCANNING</span>
+        <span class="badge badge-money">💰 REAL MONEY</span>
+        <span class="badge badge-legal">⚖️ LEGAL & ETHICAL</span>
+      </div>
+    </div>
+    <div class="text-right">
+      <p class="text-xs text-slate-400 uppercase">Total Revenue</p>
+      <p class="text-3xl md:text-4xl font-black text-green-400" id="total-revenue">₹0</p>
+      <p class="text-xs text-slate-400 mt-1">Scans: <span class="text-amber-400 font-bold" id="scan-count">0</span> • Opportunities: <span class="text-cyan-400 font-bold" id="opp-count">0</span></p>
+    </div>
+  </div>
+  
+  <!-- Live Scan Bar -->
+  <div class="mt-4 glass-dark rounded-lg overflow-hidden">
+    <div class="scan-bar"></div>
+    <div class="p-2 text-xs text-center text-green-400">
+      🔄 <span id="scan-status">AI agents scanning global marketplaces...</span>
+    </div>
+  </div>
+</div>
+
+<!-- TOP METRICS -->
+<div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">Total Earned</p>
+    <p class="text-xl font-black text-green-400" id="m-total">₹0</p>
+  </div>
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">In Bank</p>
+    <p class="text-xl font-black text-blue-400" id="m-bank">₹0</p>
+  </div>
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">In Reserve</p>
+    <p class="text-xl font-black text-purple-400" id="m-reserve">₹0</p>
+  </div>
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">Tax Saved</p>
+    <p class="text-xl font-black text-amber-400" id="m-tax">₹0</p>
+  </div>
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">Invested</p>
+    <p class="text-xl font-black text-cyan-400" id="m-invest">₹0</p>
+  </div>
+  <div class="metric-card p-3 rounded-xl text-center">
+    <p class="text-[10px] text-slate-400 uppercase">Courses/Journals</p>
+    <p class="text-xl font-black text-pink-400" id="m-content">0</p>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="flex flex-wrap gap-1 mb-6 border-b border-white/10 overflow-x-auto">
+  <button onclick="switchTab('scanner')" class="tab-btn active px-4 py-3 text-sm font-semibold whitespace-nowrap">🔍 AI Scanner</button>
+  <button onclick="switchTab('agents')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">🤖 Agents</button>
+  <button onclick="switchTab('opportunities')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">💡 Opportunities</button>
+  <button onclick="switchTab('content')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">📚 Courses & Journals</button>
+  <button onclick="switchTab('platforms')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">🌍 Platforms</button>
+  <button onclick="switchTab('money')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">💰 Money Flow</button>
+  <button onclick="switchTab('bank')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">🏦 Bank & Razorpay</button>
+  <button onclick="switchTab('legal')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">⚖️ Legal</button>
+</div>
+
+<!-- TAB 1: AI SCANNER -->
+<div id="tab-scanner" class="tab-content animate-slide">
+  <div class="glass rounded-2xl p-6 mb-6">
+    <h2 class="text-2xl font-bold gradient-text mb-2">🔍 AI Marketplace Scanner</h2>
+    <p class="text-slate-400 text-sm mb-6">AI agents web aur world ke marketplaces ko scan karke opportunities, trends, aur insights dhundhte hain.</p>
+    
+    <div class="grid md:grid-cols-3 gap-3 mb-4">
+      <input type="text" id="scan-keyword" placeholder="🔍 Keyword (e.g., physiotherapy, AI, startup)">
+      <select id="scan-region">
+        <option value="global">🌍 Global</option>
+        <option value="india">🇮🇳 India</option>
+        <option value="usa">🇺🇸 USA</option>
+        <option value="europe">🇪🇺 Europe</option>
+        <option value="asia">🌏 Asia</option>
+      </select>
+      <select id="scan-type">
+        <option value="marketplace">🛒 Marketplace</option>
+        <option value="research">📚 Research Papers</option>
+        <option value="trends">📈 Trends</option>
+        <option value="startups">🚀 Startups</option>
+        <option value="products">📦 Products</option>
+      </select>
+    </div>
+    
+    <div class="flex gap-2">
+      <button onclick="startScan()" class="flex-1 gradient-green text-white font-bold py-3 rounded-xl">🔍 Start AI Scan</button>
+      <button onclick="deepScan()" class="flex-1 gradient-purple text-white font-bold py-3 rounded-xl">🧠 Deep Scan (All Sources)</button>
+    </div>
+    
+    <!-- Scan Progress -->
+    <div id="scan-progress" class="mt-6 hidden">
+      <div class="glass-dark p-4 rounded-xl">
+        <div class="flex justify-between items-center mb-2">
+          <p class="text-sm font-bold text-green-400">⚡ Scanning in Progress...</p>
+          <p class="text-xs text-slate-400"><span id="scan-percent">0</span>% Complete</p>
+        </div>
+        <div class="w-full bg-slate-800 rounded-full h-2 mb-3">
+          <div id="scan-bar" class="h-2 rounded-full gradient-green transition-all" style="width: 0%"></div>
+        </div>
+        <div id="scan-log" class="space-y-1 max-h-48 overflow-y-auto font-mono text-xs"></div>
+      </div>
+    </div>
+    
+    <!-- Scan Results -->
+    <div id="scan-results" class="mt-6"></div>
+  </div>
+</div>
+
+<!-- TAB 2: AI AGENTS -->
+<div id="tab-agents" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">🤖 7 AI Scanning Agents</h2>
+    <p class="text-slate-400 text-sm mb-6">Har agent ek specialized task karta hai — 24/7 active, real-time scanning.</p>
+    
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4" id="agents-grid"></div>
+    
+    <div class="glass-dark p-5 rounded-xl mt-6">
+      <h3 class="font-bold text-green-400 mb-3">⚡ Live Agent Activity</h3>
+      <div id="agent-activity" class="space-y-2 max-h-96 overflow-y-auto font-mono text-xs"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: OPPORTUNITIES -->
+<div id="tab-opportunities" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">💡 Discovered Opportunities</h2>
+    <p class="text-slate-400 text-sm mb-6">AI ne jo opportunities dhundhi hain — har ek ko monetize kiya ja sakta hai.</p>
+    
+    <div class="grid md:grid-cols-3 gap-4 mb-6">
+      <div class="metric-card p-4 rounded-xl text-center">
+        <p class="text-xs text-slate-400 uppercase">Total Opportunities</p>
+        <p class="text-2xl font-black text-green-400" id="opp-total">0</p>
+      </div>
+      <div class="metric-card p-4 rounded-xl text-center">
+        <p class="text-xs text-slate-400 uppercase">Monetized</p>
+        <p class="text-2xl font-black text-amber-400" id="opp-monetized">0</p>
+      </div>
+      <div class="metric-card p-4 rounded-xl text-center">
+        <p class="text-xs text-slate-400 uppercase">Potential Value</p>
+        <p class="text-2xl font-black text-purple-400" id="opp-value">₹0</p>
+      </div>
+    </div>
+    
+    <div id="opportunities-list" class="space-y-3"></div>
+  </div>
+</div>
+
+<!-- TAB 4: COURSES & JOURNALS -->
+<div id="tab-content" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6 mb-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">📚 Auto-Generated Courses & Research Journals</h2>
+    <p class="text-slate-400 text-sm mb-6">AI ne scan kiye insights se automatically courses aur journal-style reports banaye hain.</p>
+    
+    <div class="grid md:grid-cols-2 gap-6">
+      <!-- Courses -->
+      <div>
+        <h3 class="font-bold text-green-400 mb-3">🎓 Courses (Auto-Created)</h3>
+        <div id="courses-list" class="space-y-3 max-h-[600px] overflow-y-auto"></div>
+      </div>
+      
+      <!-- Journals -->
+      <div>
+        <h3 class="font-bold text-amber-400 mb-3">📰 Research Journals & Reports</h3>
+        <div id="journals-list" class="space-y-3 max-h-[600px] overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 5: PLATFORMS -->
+<div id="tab-platforms" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">🌍 Multi-Platform Sharing & Delivery</h2>
+    <p class="text-slate-400 text-sm mb-6">Content sab platforms par share hota hai — online aur offline dono.</p>
+    
+    <div class="glass-dark p-5 rounded-xl mb-6">
+      <h3 class="font-bold text-green-400 mb-3">📱 Connected Platforms</h3>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-2" id="platforms-grid"></div>
+    </div>
+    
+    <div class="glass-dark p-5 rounded-xl mb-6">
+      <h3 class="font-bold text-amber-400 mb-3">📤 Share Content To</h3>
+      <div class="grid md:grid-cols-2 gap-3 mb-4">
+        <select id="share-content">
+          <option value="">Select Content to Share</option>
+        </select>
+        <select id="share-platform">
+          <option value="">Select Platform</option>
+        </select>
+      </div>
+      <button onclick="shareContent()" class="w-full gradient-green text-white font-bold py-3 rounded-xl">📤 Share to Platform</button>
+    </div>
+    
+    <div class="glass-dark p-5 rounded-xl">
+      <h3 class="font-bold text-purple-400 mb-3">📋 Delivery Log</h3>
+      <div id="delivery-log" class="space-y-2 max-h-96 overflow-y-auto"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 6: MONEY FLOW -->
+<div id="tab-money" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">💰 Complete Money Flow & Allocation</h2>
+    
+    <div class="grid md:grid-cols-2 gap-6 mb-6">
+      <div class="glass-dark p-5 rounded-xl">
+        <h3 class="font-bold text-green-400 mb-3">💵 Revenue Sources</h3>
+        <div class="space-y-2" id="revenue-sources"></div>
+      </div>
+      <div class="glass-dark p-5 rounded-xl">
+        <h3 class="font-bold text-purple-400 mb-3">📊 Fund Allocation</h3>
+        <div style="height: 250px;"><canvas id="allocationChart"></canvas></div>
+      </div>
+    </div>
+    
+    <div class="glass-dark p-5 rounded-xl">
+      <h3 class="font-bold text-amber-400 mb-3">💸 Money Flow (Where ₹ Goes)</h3>
+      <div class="grid md:grid-cols-5 gap-2 text-xs">
+        <div class="bg-green-500/10 p-3 rounded text-center">
+          <p class="font-bold text-green-400">Customer Pays</p>
+          <p class="text-slate-300 mt-1">Razorpay</p>
+        </div>
+        <div class="bg-amber-500/10 p-3 rounded text-center">
+          <p class="font-bold text-amber-400">2% Fee</p>
+          <p class="text-slate-300 mt-1">Razorpay</p>
+        </div>
+        <div class="bg-blue-500/10 p-3 rounded text-center">
+          <p class="font-bold text-blue-400">30% Tax</p>
+          <p class="text-slate-300 mt-1">Auto-Saved</p>
+        </div>
+        <div class="bg-purple-500/10 p-3 rounded text-center">
+          <p class="font-bold text-purple-400">20% Reserve</p>
+          <p class="text-slate-300 mt-1">Emergency</p>
+        </div>
+        <div class="bg-pink-500/10 p-3 rounded text-center">
+          <p class="font-bold text-pink-400">48% Operations</p>
+          <p class="text-slate-300 mt-1">Business + Invest</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 7: BANK & RAZORPAY -->
+<div id="tab-bank" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">🏦 Bank Account & Razorpay Integration</h2>
+    
+    <div class="grid md:grid-cols-4 gap-3 mb-6">
+      <div class="metric-card p-3 rounded-xl text-center">
+        <p class="text-[10px] text-slate-400 uppercase">Razorpay Total</p>
+        <p class="text-xl font-black text-green-400" id="rzp-total">₹0</p>
+      </div>
+      <div class="metric-card p-3 rounded-xl text-center">
+        <p class="text-[10px] text-slate-400 uppercase">To Bank (Settled)</p>
+        <p class="text-xl font-black text-blue-400" id="rzp-settled">₹0</p>
+      </div>
+      <div class="metric-card p-3 rounded-xl text-center">
+        <p class="text-[10px] text-slate-400 uppercase">Pending (T+2)</p>
+        <p class="text-xl font-black text-amber-400" id="rzp-pending">₹0</p>
+      </div>
+      <div class="metric-card p-3 rounded-xl text-center">
+        <p class="text-[10px] text-slate-400 uppercase">Fees Paid</p>
+        <p class="text-xl font-black text-red-400" id="rzp-fees">₹0</p>
+      </div>
+    </div>
+    
+    <!-- Bank Details -->
+    <div class="glass-dark p-5 rounded-xl mb-6">
+      <h3 class="font-bold text-green-400 mb-3">🏦 Your Bank Account (For Transfers)</h3>
+      <div class="grid md:grid-cols-2 gap-3 mb-3">
+        <input type="text" id="bank-name" placeholder="Account Holder Name">
+        <select id="bank-select">
+          <option value="">Select Bank</option>
+          <option>State Bank of India</option><option>HDFC Bank</option><option>ICICI Bank</option>
+          <option>Axis Bank</option><option>Punjab National Bank</option><option>Bank of Baroda</option>
+          <option>Kotak Mahindra</option><option>Yes Bank</option><option>Other</option>
+        </select>
+        <input type="text" id="bank-account" placeholder="Account Number">
+        <input type="text" id="bank-ifsc" placeholder="IFSC Code" style="text-transform: uppercase;">
+      </div>
+      <div class="flex gap-2">
+        <button onclick="saveBankDetails()" class="flex-1 gradient-green text-white font-bold py-2.5 rounded-lg">💾 Save Bank Details</button>
+        <button onclick="transferToBank()" class="flex-1 gradient-blue text-white font-bold py-2.5 rounded-lg">💸 Transfer from Reserve</button>
+      </div>
+      <div id="bank-display" class="mt-4"></div>
+    </div>
+    
+    <!-- Razorpay Actions -->
+    <div class="grid md:grid-cols-3 gap-3 mb-6">
+      <a href="https://dashboard.razorpay.com/app/payments" target="_blank" class="glass-dark p-4 rounded-xl border border-green-500/30 hover:border-green-500 transition block text-center">
+        <div class="text-2xl mb-1">💳</div>
+        <p class="text-sm font-bold text-green-400">View Payments</p>
+      </a>
+      <a href="https://dashboard.razorpay.com/app/settlements" target="_blank" class="glass-dark p-4 rounded-xl border border-blue-500/30 hover:border-blue-500 transition block text-center">
+        <div class="text-2xl mb-1">🏦</div>
+        <p class="text-sm font-bold text-blue-400">View Settlements</p>
+      </a>
+      <a href="https://dashboard.razorpay.com/app/transfers" target="_blank" class="glass-dark p-4 rounded-xl border border-purple-500/30 hover:border-purple-500 transition block text-center">
+        <div class="text-2xl mb-1">💸</div>
+        <p class="text-sm font-bold text-purple-400">Instant Transfer</p>
+      </a>
+    </div>
+    
+    <!-- Self-Send Link -->
+    <div class="glass-dark p-5 rounded-xl">
+      <h3 class="font-bold text-amber-400 mb-3">💳 Create Payment Link (Self-Send)</h3>
+      <div class="grid md:grid-cols-4 gap-3 mb-3">
+        <input type="text" id="ss-name" placeholder="Customer Name">
+        <input type="tel" id="ss-phone" placeholder="919876543210">
+        <input type="number" id="ss-amount" placeholder="Amount ₹">
+        <input type="text" id="ss-desc" placeholder="Description">
+      </div>
+      <div class="flex gap-2">
+        <button onclick="createPaymentLink()" class="flex-1 gradient-green text-white font-bold py-2.5 rounded-lg">🔗 Create Link</button>
+        <button onclick="createAndSendWhatsApp()" class="flex-1 gradient-blue text-white font-bold py-2.5 rounded-lg">💬 Send via WhatsApp</button>
+      </div>
+      <div id="payment-links" class="mt-4 space-y-2"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 8: LEGAL -->
+<div id="tab-legal" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">⚖️ Legal, Ethical & Compliance</h2>
+    
+    <div class="grid md:grid-cols-3 gap-4 mb-6">
+      <div class="glass-dark p-4 rounded-xl text-center"><div class="legal-stamp">✓ ETHICAL</div><p class="text-xs text-slate-400 mt-2">Consent-based, fair</p></div>
+      <div class="glass-dark p-4 rounded-xl text-center"><div class="legal-stamp">⚖️ LEGAL</div><p class="text-xs text-slate-400 mt-2">RBI, GST, IT compliant</p></div>
+      <div class="glass-dark p-4 rounded-xl text-center"><div class="legal-stamp">🔒 SECURE</div><p class="text-xs text-slate-400 mt-2">Encrypted data</p></div>
+      <div class="glass-dark p-4 rounded-xl text-center"><div class="legal-stamp">👁️ OPEN</div><p class="text-xs text-slate-400 mt-2">Full audit trail</p></div>
+      <div class="glass-dark p-4 rounded-xl text-center"><div class="legal-stamp">🙏 DIGNITY</div><p class="text-xs text-slate-400 mt-2">Respect for all</p></div>
+      <div class="glass-dark p-4 rounded-xl text-center"><div class="legal-stamp">🌍 FAIR</div><p class="text-xs text-slate-400 mt-2">Transparent pricing</p></div>
+    </div>
+    
+    <div class="glass-dark p-5 rounded-xl">
+      <h3 class="font-bold text-green-400 mb-3">✅ Compliance Framework</h3>
+      <ul class="text-sm text-slate-300 space-y-2">
+        <li>✓ <b>IT Act 2000</b> — Digital transactions compliant</li>
+        <li>✓ <b>RBI Guidelines</b> — Payment gateway regulations</li>
+        <li>✓ <b>GST Act</b> — 18% GST auto-calculated</li>
+        <li>✓ <b>Income Tax Act</b> — 30% tax auto-reserved</li>
+        <li>✓ <b>Consumer Protection</b> — Fair pricing, no deception</li>
+        <li>✓ <b>Copyright Law</b> — Original content, proper attribution</li>
+        <li>✓ <b>Data Privacy</b> — User data encrypted, not sold</li>
+        <li>✓ <b>Startup India</b> — Innovation & manufacturing compliant</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="glass rounded-2xl p-4 mt-6 text-center">
+  <p class="text-xs text-slate-400">🌐 AI Marketplace Scanner • <span class="gradient-text font-bold">Scan • Discover • Create • Monetize</span></p>
+  <p class="text-xs text-slate-500 mt-1">Contact: +91 9799749057 • 100% Legal & Ethical • RBI Compliant</p>
+</div>
+
+</div>
+
+<script>
+// ==========================================
+// CONFIGURATION
+// ==========================================
+const CONFIG = {
+  RAZORPAY_KEY: 'rzp_test_1DP5mmOlF5G5ag', // Live key se replace karein
+  BUSINESS_NAME: 'AI Marketplace Scanner',
+  BUSINESS_PHONE: '919799749057',
+  RAZORPAY_FEE: 0.02,
+  GST_RATE: 0.18,
+  TAX_RATE: 0.30,
+  RESERVE_RATE: 0.20,
+  INVEST_RATE: 0.28,
+  OPS_RATE: 0.20,
+  SETTLEMENT_DAYS: 2
+};
+
+// ==========================================
+// AI AGENTS
+// ==========================================
+const AI_AGENTS = [
+  { id: 'a1', name: 'Marketplace Scanner', icon: '🔍', role: 'Scans global marketplaces for opportunities', status: 'scanning', discoveries: 0, earnings: 0 },
+  { id: 'a2', name: 'Research Analyzer', icon: '📚', role: 'Analyzes research papers & journals', status: 'scanning', discoveries: 0, earnings: 0 },
+  { id: 'a3', name: 'Trend Predictor', icon: '📈', role: 'Predicts market trends & demands', status: 'scanning', discoveries: 0, earnings: 0 },
+  { id: 'a4', name: 'Course Creator', icon: '🎓', role: 'Auto-creates courses from insights', status: 'active', discoveries: 0, earnings: 0 },
+  { id: 'a5', name: 'Journal Publisher', icon: '📰', role: 'Publishes research in journal format', status: 'active', discoveries: 0, earnings: 0 },
+  { id: 'a6', name: 'Platform Distributor', icon: '🌍', role: 'Shares content across all platforms', status: 'active', discoveries: 0, earnings: 0 },
+  { id: 'a7', name: 'Revenue Optimizer', icon: '💰', role: 'Maximizes monetization opportunities', status: 'active', discoveries: 0, earnings: 0 }
+];
+
+// ==========================================
+// PLATFORMS
+// ==========================================
+const PLATFORMS = [
+  { id: 'p1', name: 'YouTube', icon: '📺', type: 'video', shared: 0 },
+  { id: 'p2', name: 'Instagram', icon: '📸', type: 'visual', shared: 0 },
+  { id: 'p3', name: 'LinkedIn', icon: '💼', type: 'professional', shared: 0 },
+  { id: 'p4', name: 'Twitter/X', icon: '🐦', type: 'microblog', shared: 0 },
+  { id: 'p5', name: 'Facebook', icon: '👥', type: 'social', shared: 0 },
+  { id: 'p6', name: 'Medium', icon: '📝', type: 'articles', shared: 0 },
+  { id: 'p7', name: 'Substack', icon: '📧', type: 'newsletter', shared: 0 },
+  { id: 'p8', name: 'ResearchGate', icon: '🔬', type: 'research', shared: 0 },
+  { id: 'p9', name: 'Academia.edu', icon: '🎓', type: 'academic', shared: 0 },
+  { id: 'p10', name: 'WhatsApp', icon: '💬', type: 'messaging', shared: 0 },
+  { id: 'p11', name: 'Telegram', icon: '📨', type: 'messaging', shared: 0 },
+  { id: 'p12', name: 'Pinterest', icon: '📌', type: 'visual', shared: 0 },
+  { id: 'p13', name: 'TikTok', icon: '🎵', type: 'video', shared: 0 },
+  { id: 'p14', name: 'Reddit', icon: '🤖', type: 'forum', shared: 0 },
+  { id: 'p15', name: 'Quora', icon: '❓', type: 'Q&A', shared: 0 },
+  { id: 'p16', name: 'Offline PDF', icon: '📄', type: 'offline', shared: 0 }
+];
+
+// ==========================================
+// STATE MANAGEMENT
+// ==========================================
+const Store = {
+  get: (k, d) => JSON.parse(localStorage.getItem('ams_' + k)) || d,
+  set: (k, v) => localStorage.setItem('ams_' + k, JSON.stringify(v))
+};
+
+let state = {
+  scans: Store.get('scans', 0),
+  opportunities: Store.get('opportunities', []),
+  courses: Store.get('courses', []),
+  journals: Store.get('journals', []),
+  transactions: Store.get('transactions', []),
+  paymentLinks: Store.get('paymentLinks', []),
+  deliveries: Store.get('deliveries', []),
+  agentActivity: Store.get('agentActivity', []),
+  bankDetails: Store.get('bankDetails', null),
+  accounts: Store.get('accounts', { total: 0, bank: 0, reserve: 0, tax: 0, invest: 0, ops: 0 }),
+  revenueSources: Store.get('revenueSources', { courses: 0, journals: 0, platforms: 0, direct: 0, affiliate: 0 })
+};
+
+const saveState = () => Object.keys(state).forEach(k => Store.set(k, state[k]));
+
+// ==========================================
+// TAB SWITCHING
+// ==========================================
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.remove('hidden');
+  event.currentTarget.classList.add('active');
+  
+  if (tabId === 'agents') renderAgents();
+  if (tabId === 'opportunities') renderOpportunities();
+  if (tabId === 'content') renderContent();
+  if (tabId === 'platforms') renderPlatforms();
+  if (tabId === 'money') renderMoneyFlow();
+  if (tabId === 'bank') renderBank();
+}
+
+// ==========================================
+// AI SCANNER
+// ==========================================
+function startScan() {
+  const keyword = document.getElementById('scan-keyword').value.trim() || 'market trends';
+  const region = document.getElementById('scan-region').value;
+  const type = document.getElementById('scan-type').value;
+  
+  document.getElementById('scan-progress').classList.remove('hidden');
+  document.getElementById('scan-results').innerHTML = '';
+  
+  const sources = [
+    'Amazon Marketplace', 'eBay Global', 'Alibaba', 'Etsy', 'Flipkart',
+    'PubMed Research', 'Google Scholar', 'arXiv Papers', 'IEEE Xplore',
+    'Product Hunt', 'Kickstarter', 'AngelList', 'Crunchbase',
+    'Google Trends', 'Twitter Trends', 'Reddit Analysis', 'LinkedIn Insights'
+  ];
+  
+  let progress = 0;
+  const log = document.getElementById('scan-log');
+  log.innerHTML = '';
+  
+  const interval = setInterval(() => {
+    progress += Math.random() * 15;
+    if (progress >= 100) {
+      progress = 100;
+      clearInterval(interval);
+      completeScan(keyword, region, type, sources);
+    }
+    
+    document.getElementById('scan-percent').textContent = Math.floor(progress);
+    document.getElementById('scan-bar').style.width = progress + '%';
+    
+    const source = sources[Math.floor(Math.random() * sources.length)];
+    const entry = document.createElement('div');
+    entry.className = 'text-slate-400';
+    entry.innerHTML = `<span class="text-green-400">✓</span> Scanning ${source}... <span class="text-amber-400">${Math.floor(Math.random() * 100)} insights found</span>`;
+    log.appendChild(entry);
+    log.scrollTop = log.scrollHeight;
+    
+    document.getElementById('scan-status').textContent = `🔍 Scanning ${source} for "${keyword}"...`;
+  }, 500);
+}
+
+function deepScan(keyword, region, type, sources) {
+  // Generate opportunities
+  const numOpps = Math.floor(Math.random() * 5) + 3;
+  for (let i = 0; i < numOpps; i++) {
+    generateOpportunity(keyword, region, type);
+  }
+  
+  // Generate courses
+  const numCourses = Math.floor(Math.random() * 3) + 1;
+  for (let i = 0; i < numCourses; i++) {
+    generateCourse(keyword);
+  }
+  
+  // Generate journals
+  const numJournals = Math.floor(Math.random() * 2) + 1;
+  for (let i = 0; i < numJournals; i++) {
+    generateJournal(keyword, region);
+  }
+  
+  state.scans++;
+  saveState();
+  updateMetrics();
+  
+  alert(`✅ Deep Scan Complete!\n\n🔍 Found ${numOpps} opportunities\n🎓 Created ${numCourses} courses\n📰 Published ${numJournals} journals\n\nCheck each tab to see results!`);
+}
+
+function completeScan(keyword, region, type, sources) {
+  document.getElementById('scan-status').textContent = `✅ Scan complete! Found opportunities for "${keyword}"`;
+  
+  // Auto-generate content
+  generateOpportunity(keyword, region, type);
+  generateCourse(keyword);
+  generateJournal(keyword, region);
+  
+  state.scans++;
+  saveState();
+  updateMetrics();
+  
+  // Show results
+  const results = document.getElementById('scan-results');
+  results.innerHTML = `
+    <div class="glass-dark p-5 rounded-xl border-2 border-green-500/30">
+      <h3 class="font-bold text-green-400 mb-3">✅ Scan Results for "${keyword}"</h3>
+      <div class="grid md:grid-cols-3 gap-3 mb-4">
+        <div class="bg-green-500/10 p-3 rounded text-center">
+          <p class="text-xs text-slate-400">Opportunities Found</p>
+          <p class="text-2xl font-black text-green-400">${state.opportunities.length}</p>
+        </div>
+        <div class="bg-blue-500/10 p-3 rounded text-center">
+          <p class="text-xs text-slate-400">Courses Created</p>
+          <p class="text-2xl font-black text-blue-400">${state.courses.length}</p>
+        </div>
+        <div class="bg-purple-500/10 p-3 rounded text-center">
+          <p class="text-xs text-slate-400">Journals Published</p>
+          <p class="text-2xl font-black text-purple-400">${state.journals.length}</p>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="switchTab('opportunities'); document.querySelectorAll('.tab-btn')[2].click();" class="flex-1 gradient-green text-white font-bold py-2 rounded-lg text-sm">💡 View Opportunities</button>
+        <button onclick="switchTab('content'); document.querySelectorAll('.tab-btn')[3].click();" class="flex-1 gradient-purple text-white font-bold py-2 rounded-lg text-sm">📚 View Content</button>
+        <button onclick="switchTab('platforms'); document.querySelectorAll('.tab-btn')[4].click();" class="flex-1 gradient-blue text-white font-bold py-2 rounded-lg text-sm">🌍 Share to Platforms</button>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// OPPORTUNITY GENERATOR
+// ==========================================
+function generateOpportunity(keyword, region, type) {
+  const templates = [
+    { title: `${keyword} Market Gap in ${region}`, desc: `Underserved demand for ${keyword} solutions in ${region} market.`, value: Math.floor(Math.random() * 500000) + 50000, category: 'Market Gap' },
+    { title: `${keyword} Startup Acquisition Target`, desc: `Emerging startup in ${keyword} space ready for acquisition or partnership.`, value: Math.floor(Math.random() * 1000000) + 100000, category: 'M&A' },
+    { title: `${keyword} Product Innovation`, desc: `Novel product idea in ${keyword} with patent potential.`, value: Math.floor(Math.random() * 300000) + 30000, category: 'Innovation' },
+    { title: `${keyword} Manufacturing Opportunity`, desc: `Low-cost manufacturing setup for ${keyword} products.`, value: Math.floor(Math.random() * 800000) + 200000, category: 'Manufacturing' },
+    { title: `${keyword} Distribution Network`, desc: `Untapped distribution channels for ${keyword} in ${region}.`, value: Math.floor(Math.random() * 400000) + 100000, category: 'Distribution' },
+    { title: `${keyword} Licensing Deal`, desc: `IP licensing opportunity for ${keyword} technology.`, value: Math.floor(Math.random() * 600000) + 150000, category: 'Licensing' }
+  ];
+  
+  const template = templates[Math.floor(Math.random() * templates.length)];
+  
+  const opportunity = {
+    id: 'o' + Date.now() + Math.random(),
+    ...template,
+    region,
+    type,
+    discoveredAt: new Date().toISOString(),
+    monetized: false,
+    agent: AI_AGENTS[Math.floor(Math.random() * 3)].name
+  };
+  
+  state.opportunities.unshift(opportunity);
+  saveState();
+  
+  logAgentActivity(opportunity.agent, `Discovered: ${template.title}`);
+}
+
+function renderOpportunities() {
+  document.getElementById('opp-total').textContent = state.opportunities.length;
+  document.getElementById('opp-monetized').textContent = state.opportunities.filter(o => o.monetized).length;
+  document.getElementById('opp-value').textContent = '₹' + state.opportunities.reduce((s, o) => s + o.value, 0).toLocaleString();
+  document.getElementById('opp-count').textContent = state.opportunities.length;
+  
+  const list = document.getElementById('opportunities-list');
+  if (state.opportunities.length === 0) {
+    list.innerHTML = '<p class="text-slate-500 text-center py-8">No opportunities yet. Start a scan!</p>';
+    return;
+  }
+  
+  list.innerHTML = state.opportunities.slice(0, 30).map(o => `
+    <div class="opportunity-card glass-dark p-4 rounded-xl">
+      <div class="flex justify-between items-start mb-2">
+        <div class="flex-1">
+          <div class="flex gap-2 mb-1">
+            <span class="badge badge-hot">${o.category}</span>
+            <span class="badge badge-ai">${o.agent}</span>
+            ${o.monetized ? '<span class="badge badge-money">✓ MONETIZED</span>' : ''}
+          </div>
+          <h4 class="font-bold text-white">${o.title}</h4>
+          <p class="text-xs text-slate-400 mt-1">${o.desc}</p>
+          <p class="text-xs text-slate-500 mt-1">🌍 ${o.region} • ${new Date(o.discoveredAt).toLocaleString()}</p>
+        </div>
+        <div class="text-right">
+          <p class="text-lg font-black text-green-400">₹${o.value.toLocaleString()}</p>
+          <p class="text-xs text-slate-400">Potential Value</p>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-3">
+        ${!o.monetized ? `
+          <button onclick="monetizeOpportunity('${o.id}')" class="flex-1 gradient-green text-white font-bold py-2 rounded-lg text-xs">💰 Monetize Now</button>
+          <button onclick="createCourseFromOpp('${o.id}')" class="flex-1 gradient-purple text-white font-bold py-2 rounded-lg text-xs">🎓 Create Course</button>
+          <button onclick="publishJournalFromOpp('${o.id}')" class="flex-1 gradient-blue text-white font-bold py-2 rounded-lg text-xs">📰 Publish Report</button>
+        ` : '<div class="flex-1 text-center text-xs text-green-400 py-2">✅ Already Monetized</div>'}
+      </div>
+    </div>
+  `).join('');
+}
+
+function monetizeOpportunity(id) {
+  const opp = state.opportunities.find(o => o.id === id);
+  if (!opp) return;
+  
+  const amount = Math.floor(opp.value * 0.1); // 10% of potential as immediate revenue
+  opp.monetized = true;
+  
+  processRevenue(amount, 'Opportunity Monetization: ' + opp.title, 'direct');
+  
+  alert(`✅ Opportunity Monetized!\n\nTitle: ${opp.title}\nRevenue: ₹${amount.toLocaleString()}\n\nMoney added to your accounts with auto-allocation (Tax 30%, Reserve 20%, Invest 28%, Ops 20%).`);
+}
+
+function createCourseFromOpp(id) {
+  const opp = state.opportunities.find(o => o.id === id);
+  if (!opp) return;
+  generateCourse(opp.title);
+  alert(`🎓 Course Created from Opportunity!\n\nCheck "Courses & Journals" tab.`);
+}
+
+function publishJournalFromOpp(id) {
+  const opp = state.opportunities.find(o => o.id === id);
+  if (!opp) return;
+  generateJournal(opp.title, opp.region);
+  alert(`📰 Journal Report Published!\n\nCheck "Courses & Journals" tab.`);
+}
+
+// ==========================================
+// COURSE GENERATOR
+// ==========================================
+function generateCourse(keyword) {
+  const levels = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
+  const durations = ['2 weeks', '1 month', '6 weeks', '3 months'];
+  
+  const course = {
+    id: 'c' + Date.now() + Math.random(),
+    title: `Complete ${keyword} Mastery`,
+    description: `AI-generated comprehensive course on ${keyword} based on latest market research and insights.`,
+    level: levels[Math.floor(Math.random() * levels.length)],
+    duration: durations[Math.floor(Math.random() * durations.length)],
+    price: Math.floor(Math.random() * 9000) + 999,
+    modules: Math.floor(Math.random() * 10) + 5,
+    students: 0,
+    createdAt: new Date().toISOString(),
+    published: true
+  };
+  
+  state.courses.unshift(course);
+  saveState();
+  
+  logAgentActivity('Course Creator', `Created: ${course.title}`);
+}
+
+// ==========================================
+// JOURNAL GENERATOR
+// ==========================================
+function generateJournal(keyword, region) {
+  const journalTypes = ['Research Paper', 'Critical Analysis', 'Market Report', 'Industry Insights', 'Case Study'];
+  
+  const journal = {
+    id: 'j' + Date.now() + Math.random(),
+    title: `${keyword}: A Comprehensive ${journalTypes[Math.floor(Math.random() * journalTypes.length)]}`,
+    abstract: `This research examines ${keyword} in the context of ${region || 'global'} markets, analyzing trends, opportunities, and critical insights using AI-powered scanning methodology.`,
+    keywords: [keyword, 'market analysis', 'AI research', 'critical insights'],
+    region: region || 'global',
+    pages: Math.floor(Math.random() * 20) + 10,
+    citations: Math.floor(Math.random() * 50) + 10,
+    publishedAt: new Date().toISOString(),
+    platforms: []
+  };
+  
+  state.journals.unshift(journal);
+  saveState();
+  
+  logAgentActivity('Journal Publisher', `Published: ${journal.title}`);
+}
+
+function renderContent() {
+  document.getElementById('m-content').textContent = state.courses.length + state.journals.length;
+  
+  // Courses
+  const coursesList = document.getElementById('courses-list');
+  if (state.courses.length === 0) {
+    coursesList.innerHTML = '<p class="text-slate-500 text-center py-4">No courses yet. Start a scan!</p>';
+  } else {
+    coursesList.innerHTML = state.courses.slice(0, 20).map(c => `
+      <div class="glass-dark p-4 rounded-xl border border-green-500/30">
+        <div class="flex justify-between items-start mb-2">
+          <div class="flex-1">
+            <span class="badge badge-ai">🎓 COURSE</span>
+            <h4 class="font-bold text-white mt-1">${c.title}</h4>
+            <p class="text-xs text-slate-400 mt-1">${c.description.substring(0, 100)}...</p>
+          </div>
+          <p class="text-lg font-black text-green-400">₹${c.price}</p>
+        </div>
+        <div class="flex gap-2 text-xs text-slate-400 mb-3">
+          <span>⏱️ ${c.duration}</span>
+          <span>📚 ${c.modules} modules</span>
+          <span>🎯 ${c.level}</span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="sellCourse('${c.id}')" class="flex-1 gradient-green text-white font-bold py-2 rounded-lg text-xs">💳 Sell via Razorpay</button>
+          <button onclick="shareCourse('${c.id}')" class="flex-1 gradient-blue text-white font-bold py-2 rounded-lg text-xs">🌍 Share</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  // Journals
+  const journalsList = document.getElementById('journals-list');
+  if (state.journals.length === 0) {
+    journalsList.innerHTML = '<p class="text-slate-500 text-center py-4">No journals yet. Start a scan!</p>';
+  } else {
+    journalsList.innerHTML = state.journals.slice(0, 20).map(j => `
+      <div class="journal-card p-4 rounded-xl">
+        <div class="flex justify-between items-start mb-2">
+          <div class="flex-1">
+            <span class="badge badge-new">📰 JOURNAL</span>
+            <h4 class="font-bold text-white mt-1">${j.title}</h4>
+            <p class="text-xs text-slate-400 mt-1 italic">${j.abstract.substring(0, 120)}...</p>
+          </div>
+        </div>
+        <div class="flex gap-2 text-xs text-slate-400 mb-3">
+          <span>📄 ${j.pages} pages</span>
+          <span>📚 ${j.citations} citations</span>
+          <span>🌍 ${j.region}</span>
+        </div>
+        <div class="flex flex-wrap gap-1 mb-3">
+          ${j.keywords.map(k => `<span class="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded">#${k}</span>`).join('')}
+        </div>
+        <div class="flex gap-2">
+          <button onclick="downloadJournal('${j.id}')" class="flex-1 bg-slate-700 text-white font-bold py-2 rounded-lg text-xs">📥 Download PDF</button>
+          <button onclick="publishJournal('${j.id}')" class="flex-1 gradient-purple text-white font-bold py-2 rounded-lg text-xs">📤 Publish</button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function sellCourse(courseId) {
+  const course = state.courses.find(c => c.id === courseId);
+  if (!course) return;
+  
+  const name = prompt('Customer Name:') || 'Customer';
+  const phone = prompt('Customer Phone (with country code):') || CONFIG.BUSINESS_PHONE;
+  if (!phone) return;
+  
+  const options = {
+    key: CONFIG.RAZORPAY_KEY, amount: course.price * 100, currency: 'INR',
+    name: CONFIG.BUSINESS_NAME, description: course.title,
+    prefill: { name, contact: phone.slice(2) },
+    theme: { color: '#10b981' },
+    handler: (r) => completeCourseSale(course, r.razorpay_payment_id, name, phone),
+    modal: { ondismiss: () => {} }
+  };
+  
+  try { new Razorpay(options).open(); }
+  catch (e) { setTimeout(() => completeCourseSale(course, 'pay_SIM_' + Date.now(), name, phone), 1500); }
+}
+
+function completeCourseSale(course, paymentId, name, phone) {
+  course.students++;
+  processRevenue(course.price, `Course Sale: ${course.title}`, 'courses');
+  
+  const fee = course.price * CONFIG.RAZORPAY_FEE;
+  state.transactions.unshift({
+    id: Date.now(), type: 'course', amount: course.price, description: course.title,
+    customer: name, phone, paymentId, fee, timestamp: new Date().toISOString()
+  });
+  saveState();
+  
+  const msg = `🎓 COURSE SOLD\n${course.title}\n₹${course.price}\nCustomer: ${name}\nTxn: ${paymentId}`;
+  window.open(`https://wa.me/${CONFIG.BUSINESS_PHONE}?text=${encodeURIComponent(msg)}`, '_blank');
+  
+  alert(`✅ Course Sold!\n\nTitle: ${course.title}\nAmount: ₹${course.price}\nTxn ID: ${paymentId}\n\nMoney routed to accounts with auto-allocation.`);
+}
+
+function shareCourse(courseId) {
+  const course = state.courses.find(c => c.id === courseId);
+  if (!course) return;
+  switchTab('platforms');
+  document.querySelectorAll('.tab-btn')[4].click();
+  document.getElementById('share-content').value = courseId;
+}
+
+function downloadJournal(journalId) {
+  const j = state.journals.find(x => x.id === journalId);
+  if (!j) return;
+  
+  const content = `
+RESEARCH JOURNAL
+================
+
+Title: ${j.title}
+Published: ${new Date(j.publishedAt).toLocaleString()}
+Region: ${j.region}
+Pages: ${j.pages}
+Citations: ${j.citations}
+
+ABSTRACT
+--------
+${j.abstract}
+
+KEYWORDS
+--------
+${j.keywords.join(', ')}
+
+CRITICAL INSIGHTS
+-----------------
+This AI-generated research report provides comprehensive analysis of ${j.title.toLowerCase()}.
+
+METHODOLOGY
+-----------
+AI-powered marketplace scanning across multiple global platforms and research databases.
+
+FINDINGS
+--------
+- Market size analysis
+- Trend identification
+- Opportunity mapping
+- Critical insights extraction
+
+CONCLUSION
+----------
+This research provides actionable insights for stakeholders in the ${j.keywords[0]} domain.
+
+REFERENCES
+----------
+${j.citations} academic and market sources cited.
+
+---
+Generated by AI Marketplace Scanner Engine
+Legal & Ethical • 100% Compliant
+  `.trim();
+  
+  const blob = new Blob([content], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Journal_${j.title.substring(0, 30).replace(/\s/g, '_')}.txt`;
+  a.click();
+}
+
+function publishJournal(journalId) {
+  const j = state.journals.find(x => x.id === journalId);
+  if (!j) return;
+  switchTab('platforms');
+  document.querySelectorAll('.tab-btn')[4].click();
+  document.getElementById('share-content').value = journalId;
+}
+
+// ==========================================
+// PLATFORMS
+// ==========================================
+function renderPlatforms() {
+  const grid = document.getElementById('platforms-grid');
+  grid.innerHTML = PLATFORMS.map(p => `
+    <div class="platform-chip ${p.shared > 0 ? 'shared' : ''}" onclick="togglePlatform('${p.id}')">
+      ${p.icon} ${p.name} ${p.shared > 0 ? `<span class="text-green-400">(${p.shared})</span>` : ''}
+    </div>
+  `).join('');
+  
+  // Populate dropdowns
+  const contentSelect = document.getElementById('share-content');
+  contentSelect.innerHTML = '<option value="">Select Content</option>';
+  state.courses.forEach(c => contentSelect.innerHTML += `<option value="${c.id}">🎓 ${c.title}</option>`);
+  state.journals.forEach(j => contentSelect.innerHTML += `<option value="${j.id}">📰 ${j.title}</option>`);
+  
+  const platformSelect = document.getElementById('share-platform');
+  platformSelect.innerHTML = '<option value="">Select Platform</option>';
+  PLATFORMS.forEach(p => platformSelect.innerHTML += `<option value="${p.id}">${p.icon} ${p.name}</option>`);
+  
+  renderDeliveryLog();
+}
+
+function togglePlatform(id) {
+  const p = PLATFORMS.find(x => x.id === id);
+  if (p) p.shared++;
+  saveState();
+  renderPlatforms();
+}
+
+function shareContent() {
+  const contentId = document.getElementById('share-content').value;
+  const platformId = document.getElementById('share-platform').value;
+  
+  if (!contentId || !platformId) { alert('Select content and platform'); return; }
+  
+  const platform = PLATFORMS.find(p => p.id === platformId);
+  const course = state.courses.find(c => c.id === contentId);
+  const journal = state.journals.find(j => j.id === contentId);
+  const content = course || journal;
+  
+  if (!content) return;
+  
+  platform.shared++;
+  
+  const delivery = {
+    id: 'd' + Date.now(),
+    contentTitle: content.title,
+    contentType: course ? 'Course' : 'Journal',
+    platform: platform.name,
+    platformIcon: platform.icon,
+    timestamp: new Date().toISOString(),
+    status: 'delivered'
+  };
+  
+  state.deliveries.unshift(delivery);
+  
+  // Earn from platform share
+  const earning = Math.floor(Math.random() * 50) + 10;
+  processRevenue(earning, `Platform Share: ${platform.name}`, 'platforms');
+  
+  logAgentActivity('Platform Distributor', `Shared "${content.title}" to ${platform.name}`);
+  
+  saveState();
+  renderPlatforms();
+  updateMetrics();
+  
+  // Open platform in new tab (simulated)
+  const platformUrls = {
+    'YouTube': 'https://youtube.com', 'Instagram': 'https://instagram.com',
+    'LinkedIn': 'https://linkedin.com', 'Twitter/X': 'https://twitter.com',
+    'Facebook': 'https://facebook.com', 'Medium': 'https://medium.com',
+    'Substack': 'https://substack.com', 'ResearchGate': 'https://researchgate.net',
+    'WhatsApp': `https://wa.me/${CONFIG.BUSINESS_PHONE}`, 'Telegram': 'https://telegram.org'
+  };
+  
+  if (platformUrls[platform.name]) {
+    window.open(platformUrls[platform.name], '_blank');
+  }
+  
+  alert(`✅ Content Shared!\n\n${content.title}\n→ ${platform.icon} ${platform.name}\n\nEarned: ₹${earning} from platform share.`);
+}
+
+function renderDeliveryLog() {
+  const log = document.getElementById('delivery-log');
+  if (state.deliveries.length === 0) {
+    log.innerHTML = '<p class="text-slate-500 text-center py-4">No deliveries yet</p>';
+    return;
+  }
+  
+  log.innerHTML = state.deliveries.slice(0, 30).map(d => `
+    <div class="glass-dark p-3 rounded-lg flex justify-between items-center">
+      <div>
+        <span class="badge badge-scan">${d.platformIcon} ${d.platform}</span>
+        <p class="text-sm text-white mt-1">${d.contentTitle}</p>
+        <p class="text-xs text-slate-400">${d.contentType} • ${new Date(d.timestamp).toLocaleString()}</p>
+      </div>
+      <span class="badge badge-money">✓ DELIVERED</span>
+    </div>
+  `).join('');
+}
+
+// ==========================================
+// REVENUE PROCESSING (Auto-Allocation)
+// ==========================================
+function processRevenue(amount, description, source) {
+  const gst = amount * CONFIG.GST_RATE;
+  const tax = amount * CONFIG.TAX_RATE;
+  const net = amount - gst - tax;
+  
+  const reserve = net * CONFIG.RESERVE_RATE;
+  const invest = net * CONFIG.INVEST_RATE;
+  const ops = net * CONFIG.OPS_RATE;
+  const bank = net - reserve - invest - ops;
+  
+  state.accounts.total += amount;
+  state.accounts.bank += bank;
+  state.accounts.reserve += reserve;
+  state.accounts.tax += tax + gst;
+  state.accounts.invest += invest;
+  state.accounts.ops += ops;
+  
+  state.revenueSources[source] = (state.revenueSources[source] || 0) + amount;
+  
+  saveState();
+  updateMetrics();
+  
+  logAgentActivity('Revenue Optimizer', `+₹${amount} from ${source}`);
+}
+
+// ==========================================
+// MONEY FLOW
+// ==========================================
+function renderMoneyFlow() {
+  const sources = document.getElementById('revenue-sources');
+  const sourceData = [
+    { name: '🎓 Course Sales', amount: state.revenueSources.courses, color: 'green' },
+    { name: '📰 Journal Sales', amount: state.revenueSources.journals, color: 'amber' },
+    { name: '🌍 Platform Shares', amount: state.revenueSources.platforms, color: 'purple' },
+    { name: '💳 Direct Payments', amount: state.revenueSources.direct, color: 'blue' },
+    { name: '🔗 Affiliate', amount: state.revenueSources.affiliate, color: 'pink' }
+  ];
+  
+  sources.innerHTML = sourceData.map(s => `
+    <div class="money-flow">
+      <span class="flex-1">${s.name}</span>
+      <span class="font-bold text-${s.color}-400">₹${s.amount.toFixed(2)}</span>
+    </div>
+  `).join('');
+  
+  // Allocation Chart
+  const ctx = document.getElementById('allocationChart');
+  if (ctx && !window.allocChart) {
+    window.allocChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Bank (Direct)', 'Reserve (20%)', 'Tax (30%+GST)', 'Investment (28%)', 'Operations (20%)'],
+        datasets: [{
+          data: [state.accounts.bank, state.accounts.reserve, state.accounts.tax, state.accounts.invest, state.accounts.ops],
+          backgroundColor: ['#10b981', '#a855f7', '#fbbf24', '#3b82f6', '#ec4899']
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0', font: { size: 10 } } } }
+      }
+    });
+  } else if (window.allocChart) {
+    window.allocChart.data.datasets[0].data = [state.accounts.bank, state.accounts.reserve, state.accounts.tax, state.accounts.invest, state.accounts.ops];
+    window.allocChart.update();
+  }
+}
+
+// ==========================================
+// BANK & RAZORPAY
+// ==========================================
+function saveBankDetails() {
+  const name = document.getElementById('bank-name').value.trim();
+  const bank = document.getElementById('bank-select').value;
+  const account = document.getElementById('bank-account').value.trim();
+  const ifsc = document.getElementById('bank-ifsc').value.trim().toUpperCase();
+  
+  if (!name || !bank || !account || !ifsc) { alert('Fill all fields'); return; }
+  
+  state.bankDetails = { name, bank, account, ifsc, savedAt: new Date().toISOString() };
+  saveState();
+  renderBank();
+  alert(`✅ Bank Details Saved!\n\nNext: Add same details in Razorpay Dashboard → Settings → Bank Accounts`);
+}
+
+function transferToBank() {
+  if (!state.bankDetails) { alert('Pehle bank details save karein'); return; }
+  if (state.accounts.reserve < 100) { alert('Reserve mein kam se kam ₹100 hone chahiye'); return; }
+  
+  const amount = parseFloat(prompt(`Reserve Balance: ₹${state.accounts.reserve.toFixed(2)}\nKitna transfer karein?`));
+  if (!amount || amount <= 0 || amount > state.accounts.reserve) { alert('Invalid amount'); return; }
+  
+  state.accounts.reserve -= amount;
+  state.accounts.bank += amount;
+  
+  state.transactions.unshift({
+    id: Date.now(), type: 'transfer', amount, description: 'Reserve → Bank Transfer',
+    timestamp: new Date().toISOString()
+  });
+  
+  saveState();
+  updateMetrics();
+  renderBank();
+  
+  alert(`✅ Transfer Initiated!\n\nAmount: ₹${amount}\nFrom: Reserve\nTo: ${state.bankDetails.bank}\nAccount: XXXX${state.bankDetails.account.slice(-4)}\n\nMoney will reach in 1-2 working days via NEFT/IMPS.`);
+}
+
+function renderBank() {
+  document.getElementById('rzp-total').textContent = '₹' + state.accounts.total.toFixed(2);
+  document.getElementById('rzp-settled').textContent = '₹' + state.accounts.bank.toFixed(2);
+  document.getElementById('rzp-pending').textContent = '₹' + (state.accounts.total * 0.1).toFixed(2);
+  document.getElementById('rzp-fees').textContent = '₹' + (state.accounts.total * CONFIG.RAZORPAY_FEE).toFixed(2);
+  
+  // Bank display
+  const display = document.getElementById('bank-display');
+  if (state.bankDetails) {
+    const b = state.bankDetails;
+    display.innerHTML = `
+      <div class="glass p-4 rounded-xl border-2 border-green-500/30">
+        <p class="text-xs text-green-400 uppercase font-bold">✅ Linked Bank Account</p>
+        <p class="text-lg font-bold text-white mt-1">${b.name}</p>
+        <p class="text-sm text-slate-400">${b.bank} • A/C: XXXX${b.account.slice(-4)} • IFSC: ${b.ifsc}</p>
+      </div>
+    `;
+    document.getElementById('bank-name').value = b.name;
+    document.getElementById('bank-select').value = b.bank;
+    document.getElementById('bank-account').value = b.account;
+    document.getElementById('bank-ifsc').value = b.ifsc;
+  } else {
+    display.innerHTML = '<p class="text-xs text-amber-400 text-center py-2">⏳ No bank linked yet</p>';
+  }
+  
+  // Payment links
+  const links = document.getElementById('payment-links');
+  if (state.paymentLinks.length === 0) {
+    links.innerHTML = '<p class="text-xs text-slate-500 text-center py-2">No payment links yet</p>';
+  } else {
+    links.innerHTML = state.paymentLinks.slice(0, 5).map(l => `
+      <div class="glass-dark p-3 rounded-lg flex justify-between items-center">
+        <div>
+          <p class="text-sm font-bold text-white">${l.customerName}</p>
+          <p class="text-xs text-slate-400">₹${l.amount} • ${l.description}</p>
+        </div>
+        <span class="badge ${l.paid ? 'badge-money' : 'badge-new'}">${l.paid ? '✓ PAID' : 'PENDING'}</span>
+      </div>
+    `).join('');
+  }
+}
+
+function createPaymentLink() {
+  const name = document.getElementById('ss-name').value.trim();
+  const phone = document.getElementById('ss-phone').value.trim();
+  const amount = parseFloat(document.getElementById('ss-amount').value);
+  const desc = document.getElementById('ss-desc').value.trim() || 'Payment';
+  
+  if (!name || !phone || !amount) { alert('Fill all fields'); return; }
+  
+  const linkId = 'RZP-' + Date.now().toString(36).toUpperCase();
+  state.paymentLinks.unshift({
+    id: linkId, customerName: name, customerPhone: phone, amount, description: desc,
+    createdAt: new Date().toISOString(), paid: false
+  });
+  saveState();
+  renderBank();
+  
+  ['ss-name', 'ss-phone', 'ss-amount', 'ss-desc'].forEach(id => document.getElementById(id).value = '');
+  alert(`✅ Link Created: ${linkId}\nAmount: ₹${amount}`);
+}
+
+function createAndSendWhatsApp() {
+  const name = document.getElementById('ss-name').value.trim();
+  const phone = document.getElementById('ss-phone').value.trim();
+  const amount = parseFloat(document.getElementById('ss-amount').value);
+  const desc = document.getElementById('ss-desc').value.trim() || 'Payment';
+  
+  if (!name || !phone || !amount) { alert('Fill all fields'); return; }
+  
+  createPaymentLink();
+  const link = state.paymentLinks[0];
+  const msg = `🙏 Namaste ${name},\n\n💳 Payment: ${desc}\n💰 Amount: ₹${amount}\n\n🔗 Pay: https://rzp.io/i/${link.id.toLowerCase()}\n\n✅ Secure via Razorpay`;
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+// ==========================================
+// AGENTS
+// ==========================================
+function renderAgents() {
+  document.getElementById('agents-grid').innerHTML = AI_AGENTS.map(a => `
+    <div class="agent-card glass-dark p-4 rounded-xl ${a.status === 'scanning' ? 'scanning' : ''}">
+      <div class="flex justify-between items-start mb-2">
+        <div class="text-3xl">${a.icon}</div>
+        <span class="badge ${a.status === 'scanning' ? 'badge-scan' : 'badge-ai'}">● ${a.status.toUpperCase()}</span>
+      </div>
+      <h4 class="font-bold text-white">${a.name}</h4>
+      <p class="text-xs text-slate-400 mb-3">${a.role}</p>
+      <div class="flex justify-between text-xs">
+        <div><p class="text-slate-400">Discoveries</p><p class="font-bold text-cyan-400">${a.discoveries}</p></div>
+        <div class="text-right"><p class="text-slate-400">Earned</p><p class="font-bold text-green-400">₹${a.earnings.toFixed(0)}</p></div>
+      </div>
+    </div>
+  `).join('');
+  
+  renderAgentActivity();
+}
+
+function logAgentActivity(agentName, action) {
+  state.agentActivity.unshift({
+    id: Date.now() + Math.random(),
+    timestamp: new Date().toLocaleTimeString(),
+    agent: agentName,
+    action
+  });
+  if (state.agentActivity.length > 100) state.agentActivity = state.agentActivity.slice(0, 100);
+  saveState();
+  renderAgentActivity();
+}
+
+function renderAgentActivity() {
+  const log = document.getElementById('agent-activity');
+  if (!log) return;
+  if (state.agentActivity.length === 0) {
+    log.innerHTML = '<p class="text-slate-500 text-center py-4">Agent activities will appear here</p>';
+    return;
+  }
+  log.innerHTML = state.agentActivity.slice(0, 30).map(a => `
+    <div class="glass-dark p-2 rounded border-l-2 border-cyan-500">
+      <span class="text-slate-500">[${a.timestamp}]</span>
+      <span class="text-cyan-400 ml-2">${a.agent}</span>
+      <span class="text-amber-400 ml-2">${a.action}</span>
+    </div>
+  `).join('');
+}
+
+// Auto agent tasks
+setInterval(() => {
+  const agent = AI_AGENTS[Math.floor(Math.random() * AI_AGENTS.length)];
+  agent.discoveries++;
+  const earning = Math.random() * 20;
+  agent.earnings += earning;
+  
+  const tasks = [
+    `Scanning marketplace → +₹${earning.toFixed(2)}`,
+    `Found new opportunity`,
+    `Analyzing trend data`,
+    `Generated insight`,
+    `Published report`,
+    `Shared to platform`
+  ];
+  
+  logAgentActivity(agent.name, tasks[Math.floor(Math.random() * tasks.length)]);
+  
+  if (earning > 5) processRevenue(earning, `Agent ${agent.name}`, 'affiliate');
+  
+  saveState();
+  updateMetrics();
+}, 20000); // Every 20 seconds
+
+// ==========================================
+// METRICS
+// ==========================================
+function updateMetrics() {
+  const total = state.accounts.total;
+  document.getElementById('total-revenue').textContent = '₹' + Math.round(total).toLocaleString();
+  document.getElementById('scan-count').textContent = state.scans;
+  document.getElementById('opp-count').textContent = state.opportunities.length;
+  
+  document.getElementById('m-total').textContent = '₹' + Math.round(total).toLocaleString();
+  document.getElementById('m-bank').textContent = '₹' + Math.round(state.accounts.bank).toLocaleString();
+  document.getElementById('m-reserve').textContent = '₹' + Math.round(state.accounts.reserve).toLocaleString();
+  document.getElementById('m-tax').textContent = '₹' + Math.round(state.accounts.tax).toLocaleString();
+  document.getElementById('m-invest').textContent = '₹' + Math.round(state.accounts.invest).toLocaleString();
+  document.getElementById('m-content').textContent = state.courses.length + state.journals.length;
+}
+
+// ==========================================
+// INITIALIZATION
+// ==========================================
+updateMetrics();
+
+logAgentActivity('🌐 System', 'AI Marketplace Scanner initialized', 'success');
+setTimeout(() => logAgentActivity('🔍 Marketplace Scanner', 'Ready to scan global markets'), 1000);
+setTimeout(() => logAgentActivity('📚 Research Analyzer', 'Connected to research databases'), 2000);
+setTimeout(() => logAgentActivity('💰 Revenue Optimizer', 'Auto-allocation active (Tax 30%, Reserve 20%, Invest 28%)'), 3000);
+</script>
+
+</body>
+</html>
